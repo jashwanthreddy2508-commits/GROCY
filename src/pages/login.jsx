@@ -87,7 +87,7 @@ function Login() {
                         <input
                             id="username"
                             type="text"
-                            placeholder="Enter your username"
+                            placeholder="emilys"
                             value={data.username}
                             onChange={(e) => setData({...data, username: e.target.value})}
                         />
@@ -98,7 +98,7 @@ function Login() {
                         <input
                             id="password"
                             type={showPassword ? "text" : "password"}
-                            placeholder="Enter your password"
+                            placeholder="emilyspass"
                             value={data.password}
                             onChange={(e) => setData({...data, password: e.target.value})}
                         />
@@ -124,6 +124,7 @@ function Login() {
                         <button>Signup</button>
                     </Link>
                 </div>
+    
             </section>
         </main>
     );
