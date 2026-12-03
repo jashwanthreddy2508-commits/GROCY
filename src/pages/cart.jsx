@@ -1,6 +1,39 @@
 import { useContext, useState } from "react";
 import { Cartcontext } from "./cart-context";
 
+let razorpayCheckoutPromise;
+
+function loadRazorpayCheckout() {
+    if (window.Razorpay) {
+        return Promise.resolve(window.Razorpay);
+    }
+
+    if (!razorpayCheckoutPromise) {
+        razorpayCheckoutPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://checkout.razorpay.com/v1/checkout.js";
+            script.async = true;
+            script.onload = () => {
+                if (window.Razorpay) {
+                    resolve(window.Razorpay);
+                    return;
+                }
+
+                razorpayCheckoutPromise = null;
+                reject(new Error("Razorpay Checkout loaded but could not be initialized. Please try again."));
+            };
+            script.onerror = () => {
+                razorpayCheckoutPromise = null;
+                script.remove();
+                reject(new Error("Could not load Razorpay Checkout. Check your internet connection or allow checkout.razorpay.com, then try again."));
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    return razorpayCheckoutPromise;
+}
+
 async function requestPaymentApi(path, options) {
     let response;
     try {
@@ -54,9 +87,7 @@ function Cart() {
         setIsPaying(true);
 
         try {
-            if (!window.Razorpay) {
-                throw new Error("Razorpay Checkout did not load. Please refresh and try again.");
-            }
+            const Razorpay = await loadRazorpayCheckout();
 
             const orderResult = await requestPaymentApi("/api/razorpay/orders", {
                 method: "POST",
@@ -64,7 +95,7 @@ function Cart() {
                 body: JSON.stringify({ productIds: cart.map((item) => item.id) }),
             });
 
-            const checkout = new window.Razorpay({
+            const checkout = new Razorpay({
                 key: orderResult.keyId,
                 amount: orderResult.order.amount,
                 currency: orderResult.order.currency,
